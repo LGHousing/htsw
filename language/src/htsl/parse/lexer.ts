@@ -1,11 +1,13 @@
 import type { SourceFile } from "../../sourceMap";
 import { Span } from "../../span";
+import { Diagnostic } from "../../diagnostic";
 import { token, type Token } from "./token";
 
 export class Lexer {
     src: string;
     pos: number;
     posOffset: number;
+    errors: Diagnostic[] = [];
 
     constructor(file: SourceFile) {
         this.src = file.src;
@@ -57,6 +59,7 @@ export class Lexer {
 
             // eat block comment
             let depth = 1;
+            let terminated = false;
             while (this.hasNext()) {
                 const c = this.next();
                 if (c === "/" && this.peek() === "*") {
@@ -65,8 +68,17 @@ export class Lexer {
                 } else if (c === "*" && this.peek() === "/") {
                     this.next();
                     depth--;
-                    if (depth === 0) break;
+                    if (depth === 0) {
+                        terminated = true;
+                        break;
+                    }
                 }
+            }
+            if (!terminated) {
+                this.errors.push(
+                    Diagnostic.error("Unterminated block comment")
+                        .addPrimarySpan(new Span(lo, lo + 2))
+                );
             }
 
             return this.advanceToken();

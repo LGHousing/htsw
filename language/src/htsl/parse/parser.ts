@@ -388,6 +388,10 @@ export class Parser {
         this.prev = this.token;
         if (this.tokens.length === 0) {
             this.tokens.push(this.lexer.advanceToken());
+            for (const error of this.lexer.errors) {
+                this.gcx.addDiagnostic(error);
+            }
+            this.lexer.errors.length = 0;
         }
         this.token = this.tokens.shift()!; // this is fine
     }

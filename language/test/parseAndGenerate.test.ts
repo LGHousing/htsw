@@ -99,3 +99,26 @@ describe("sound catalogue", () => {
         }
     });
 });
+
+describe("block comments", () => {
+    it("reports an unterminated block comment", () => {
+        const source = 'chat "a"\n/* oops\nchat "b"\nkill\n';
+        const { actions, errors } = parseSourceSafe(source);
+
+        expect(actions).toHaveLength(1);
+        expect(errors).toHaveLength(1);
+        expect(errors[0].message).toBe("Unterminated block comment");
+        expect(errors[0].spans).toEqual([
+            { kind: "primary", span: new htsw.Span(9, 11), label: undefined },
+        ]);
+    });
+
+    it("accepts a terminated block comment and nesting", () => {
+        const { actions, errors } = parseSourceSafe(
+            '/* outer /* inner */ still outer */\nchat "a"\n',
+        );
+
+        expect(errors).toHaveLength(0);
+        expect(actions).toHaveLength(1);
+    });
+});
